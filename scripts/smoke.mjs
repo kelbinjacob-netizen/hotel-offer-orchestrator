@@ -102,7 +102,7 @@ assert(invalid.status === 400, 'a missing city should be a 400');
 const backwards = await call('/api/hotels?city=delhi&minPrice=20&maxPrice=1');
 assert(backwards.status === 400, 'minPrice above maxPrice should be a 400');
 
-await call('/api/admin/suppliers/supplierA/outage', {
+await call('/supplierA/outage', {
   method: 'POST',
   body: JSON.stringify({ down: true }),
 });
@@ -125,7 +125,7 @@ assert(
 const ready = await call('/ready');
 assert(ready.status === 200, 'readiness should ignore a supplier outage');
 
-await call('/api/admin/suppliers/supplierA/outage', {
+await call('/supplierA/outage', {
   method: 'POST',
   body: JSON.stringify({ down: false }),
 });

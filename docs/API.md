@@ -122,12 +122,12 @@ curl -s "http://localhost:4317/health"
 ## Supplier outages
 
 ```bash
-curl -s -X POST "http://localhost:4317/api/admin/suppliers/supplierA/outage" \
+curl -s -X POST "http://localhost:4317/supplierA/outage" \
   -H "content-type: application/json" \
   -d '{"down": true}'
 ```
 
-`GET /api/admin/suppliers` shows both flags. Set `down` back to `false` to recover. The next hotel request for an uncached city runs the workflow again.
+`POST /supplierB/outage` is the same switch for Supplier B. `POST /api/admin/suppliers/supplierA/outage` is an alias. `GET /api/admin/suppliers` shows both flags. Set `down` back to `false` to recover. The next hotel request for an uncached city runs the workflow again.
 
 ## Other routes
 

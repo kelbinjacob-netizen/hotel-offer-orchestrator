@@ -40,6 +40,24 @@ describe('HTTP API', () => {
     expect(filtered.headers['x-request-id']).toBeTruthy();
   });
 
+  it('treats city case as the same catalog and the same cache key', async () => {
+    const { http, workflowCalls } = buildTestApp();
+    const lower = await http.get('/api/hotels?city=delhi').expect(200);
+    const upper = await http.get('/api/hotels?city=Delhi').expect(200);
+    expect(upper.body).toEqual(lower.body);
+    expect(upper.headers['x-cache']).toBe('HIT');
+    expect(workflowCalls()).toBe(1);
+  });
+
+  it('toggles a supplier from the supplier outage route', async () => {
+    const { http } = buildTestApp();
+    await http.post('/supplierA/outage').send({ down: true }).expect(200);
+    const down = await http.get('/supplierA/hotels?city=delhi').expect(503);
+    expect(down.body.error.code).toBe('SUPPLIER_UNAVAILABLE');
+    await http.post('/supplierA/outage').send({ down: false }).expect(200);
+    await http.get('/supplierA/hotels?city=delhi').expect(200);
+  });
+
   it('returns an empty list for a city with no hotels', async () => {
     const { http } = buildTestApp();
     const response = await http.get('/api/hotels?city=paris').expect(200);
@@ -120,6 +138,7 @@ describe('HTTP API', () => {
     const spec = await http.get('/openapi.json').expect(200);
     expect(spec.body.paths['/api/hotels']).toBeTruthy();
     expect(spec.body.paths['/supplierA/hotels']).toBeTruthy();
+    expect(spec.body.paths['/supplierA/outage']).toBeTruthy();
     const missing = await http.get('/missing').expect(404);
     expect(missing.body.error.code).toBe('NOT_FOUND');
     const root = await http.get('/').expect(200);

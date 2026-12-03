@@ -19,6 +19,8 @@ execFileSync(
     '.git/**',
     '*.zip',
     '.env',
+    '.husky/_/*',
+    '.husky/_/**',
   ],
   { stdio: 'inherit' },
 );

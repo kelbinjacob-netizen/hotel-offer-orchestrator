@@ -41,7 +41,7 @@ An empty array means the suppliers answered and had nothing for that city. It do
 
 ## Supplier endpoints inside this service
 
-The brief says to create the two mock endpoints in this service. The worker calls them over HTTP at `SUPPLIER_BASE_URL`, so the activity is a real remote call with a timeout, not a function call that cannot fail. The outage flag lives in the API process that serves those routes.
+The brief says to create the two mock endpoints in this service. The worker calls them over HTTP at `SUPPLIER_BASE_URL`, so the activity is a real remote call with a timeout, not a function call that cannot fail. The outage toggle is `POST /supplierA/outage` and `POST /supplierB/outage`, next to the supplier list routes. An admin alias remains for the same flag.
 
 ## Temporal dev server in Compose
 

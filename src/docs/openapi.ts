@@ -65,6 +65,8 @@ export const openApiDocument = {
         },
       },
     },
+    '/supplierA/outage': outagePath('Supplier A'),
+    '/supplierB/outage': outagePath('Supplier B'),
     '/api/admin/suppliers': {
       get: {
         tags: ['Admin'],
@@ -200,6 +202,31 @@ function supplierPath(label: string): {
         },
         '400': { $ref: '#/components/responses/Error' },
         '503': { $ref: '#/components/responses/Error' },
+      },
+    },
+  };
+}
+
+function outagePath(label: string): { post: Record<string, unknown> } {
+  return {
+    post: {
+      tags: ['Suppliers'],
+      summary: `Mark ${label} down or back up`,
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['down'],
+              properties: { down: { type: 'boolean' } },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': { description: 'Outage flag updated' },
+        '400': { $ref: '#/components/responses/Error' },
       },
     },
   };

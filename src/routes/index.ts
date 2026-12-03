@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type Request, type Response } from 'express';
 import swaggerUi from 'swagger-ui-express';
 import { openApiDocument } from '../docs/openapi.js';
 import { asyncHandler } from '../utils/async-handler.js';
@@ -14,6 +14,7 @@ import {
 } from '../middlewares/validate.js';
 import type { HealthService } from '../services/health.service.js';
 import type { HotelOrchestrator } from '../services/hotel-orchestrator.js';
+import type { SupplierKey } from '../types/hotel.js';
 import type { SupplierService } from '../services/supplier.service.js';
 
 export interface RouteDeps {
@@ -63,6 +64,8 @@ export function createRouter(deps: RouteDeps): Router {
     validateSupplierQuery,
     asyncHandler((req, res) => suppliers.list(req, res, 'supplierB')),
   );
+  router.post('/supplierA/outage', validateOutageBody, markOutage(admin, 'supplierA'));
+  router.post('/supplierB/outage', validateOutageBody, markOutage(admin, 'supplierB'));
 
   router.get(
     '/api/hotels',
@@ -83,4 +86,14 @@ export function createRouter(deps: RouteDeps): Router {
   );
 
   return router;
+}
+
+function markOutage(
+  admin: { setOutage(req: Request, res: Response): void },
+  supplier: SupplierKey,
+) {
+  return (req: Request, res: Response): void => {
+    res.locals.supplierParams = { supplier };
+    admin.setOutage(req, res);
+  };
 }

@@ -117,6 +117,7 @@
               "  pm.expect(new Set(names).size).to.eql(names.length);",
               "  pm.expect(body.find((offer) => offer.name === 'Holtin')).to.eql({ name: 'Holtin', price: 5340, supplier: 'Supplier B', commissionPct: 20 });",
               "  pm.expect(body.find((offer) => offer.name === 'Radison')).to.eql({ name: 'Radison', price: 5900, supplier: 'Supplier A', commissionPct: 13 });",
+              "  pm.expect(body.every((offer) => offer.supplier === 'Supplier A' || offer.supplier === 'Supplier B')).to.eql(true);",
               "});"
             ]
           }
@@ -189,12 +190,56 @@
       ]
     },
     {
+      "name": "minPrice greater than maxPrice",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/hotels?city=delhi&minPrice=20&maxPrice=1"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('rejects an inverted range', function () {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "City case is ignored",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/hotels?city=Delhi"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Delhi matches delhi', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const holtin = pm.response.json().find((offer) => offer.name === 'Holtin');",
+              "  pm.expect(holtin.supplier).to.eql('Supplier B');",
+              "  pm.expect(holtin.price).to.eql(5340);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "Mark Supplier A down",
       "request": {
         "method": "POST",
         "header": [{ "key": "Content-Type", "value": "application/json" }],
         "body": { "mode": "raw", "raw": "{\n  \"down\": true\n}" },
-        "url": "{{baseUrl}}/api/admin/suppliers/supplierA/outage"
+        "url": "{{baseUrl}}/supplierA/outage"
       }
     },
     {
@@ -247,7 +292,7 @@
         "method": "POST",
         "header": [{ "key": "Content-Type", "value": "application/json" }],
         "body": { "mode": "raw", "raw": "{\n  \"down\": false\n}" },
-        "url": "{{baseUrl}}/api/admin/suppliers/supplierA/outage"
+        "url": "{{baseUrl}}/supplierA/outage"
       }
     },
     {
@@ -267,6 +312,7 @@
               "  pm.expect(paths['/api/hotels']).to.be.ok;",
               "  pm.expect(paths['/supplierA/hotels']).to.be.ok;",
               "  pm.expect(paths['/supplierB/hotels']).to.be.ok;",
+              "  pm.expect(paths['/supplierA/outage']).to.be.ok;",
               "});"
             ]
           }

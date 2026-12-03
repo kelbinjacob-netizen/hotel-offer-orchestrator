@@ -30,6 +30,36 @@ Stop the stack with `docker compose down`. `make down` also removes the named vo
 
 Check a running stack with `npm run smoke` (or `make smoke`).
 
+## Checks worth sending
+
+```bash
+curl "http://localhost:4317/api/hotels?city=Delhi"
+curl -i "http://localhost:4317/api/hotels"
+curl -i "http://localhost:4317/api/hotels?city=delhi&minPrice=20&maxPrice=1"
+curl -s -X POST "http://localhost:4317/supplierA/outage" \
+  -H 'content-type: application/json' -d '{"down":true}'
+curl -D - "http://localhost:4317/api/hotels?city=mumbai"
+curl -s -X POST "http://localhost:4317/supplierA/outage" \
+  -H 'content-type: application/json' -d '{"down":false}'
+```
+
+`Delhi` and `delhi` are the same city. A missing city, or `minPrice` above `maxPrice`, is `400`. `POST /supplierA/outage` (and `/supplierB/outage`) is how the Postman collection takes one supplier down. The Mumbai request then returns Supplier B only, with `X-Failed-Suppliers: supplierA`. Set `down` back to `false` afterwards. `/api/admin/suppliers/supplierA/outage` is the same toggle.
+
+## Deployment
+
+Local deployment is `docker compose up --build`. That starts Redis, the Temporal dev server (port 7233, UI on 8233), the worker, and the API on port 4317.
+
+The image is the deployable artifact. Run it twice:
+
+| Process | Command                        | Probe                                                                                |
+| ------- | ------------------------------ | ------------------------------------------------------------------------------------ |
+| API     | `node dist/server.js`          | `GET /ready` to receive traffic, `GET /health` for suppliers plus Redis and Temporal |
+| Worker  | `node dist/temporal/worker.js` | `GET http://127.0.0.1:4318/health`                                                   |
+
+Set `REDIS_URL`, `TEMPORAL_ADDRESS`, and `SUPPLIER_BASE_URL` (the API's base URL, so the worker can call `/supplierA/hotels` and `/supplierB/hotels`). The full list is in `.env.example`.
+
+On a container host (ECS, Cloud Run, Kubernetes, or a VM), run Redis and a Temporal frontend the worker can reach, then those two containers. Use `/ready` as the API readiness probe and `/health` as liveness. Do not run `temporal server start-dev` in production. Point `TEMPORAL_ADDRESS` at Temporal Cloud or your own cluster. The dev server in this compose file is only for running the assignment locally.
+
 ## What the Delhi request returns
 
 `GET /api/hotels?city=delhi` returns a JSON array. Overlapping hotels keep the cheaper price and the supplier that offered it:
@@ -119,7 +149,7 @@ The brief leaves a few choices open. These are the ones this project makes:
 5. **Unknown cities.** `200` and `[]`. If both suppliers fail, the API returns `503` with `SUPPLIERS_UNAVAILABLE` instead of pretending the city is empty.
 6. **Cache.** Complete results are cached for `CACHE_TTL_SECONDS` (default 300). The workflow runs only on a miss. A partial result is written long enough for that request to read it, then left uncached so the next request tries the failed supplier again.
 7. **One workflow per city.** The workflow id is `hotel-offers-<city>`. A second request that arrives while it is running waits for the same execution.
-8. **Supplier outages.** `POST /api/admin/suppliers/{supplierA|supplierB}/outage` with `{ "down": true }` makes that mock supplier return 503. The flag is in memory in the API process, which is the only replica in this compose file.
+8. **Supplier outages.** `POST /supplierA/outage` or `POST /supplierB/outage` with `{ "down": true }` makes that mock supplier return 503. `POST /api/admin/suppliers/{supplier}/outage` does the same thing. The flag is in memory in the API process, which is the only replica in this compose file.
 9. **Prices.** Integers in the same currency units as the brief, not minor units.
 10. **Order.** Redis returns offers by ascending price.
 11. **Catalog.** Offers are static, which the brief allows, so the sample hotels and prices stay reproducible. Supplier A includes Holtin at 6000 with commission 10. Supplier B offers the same hotel at 5340 with commission 20.
