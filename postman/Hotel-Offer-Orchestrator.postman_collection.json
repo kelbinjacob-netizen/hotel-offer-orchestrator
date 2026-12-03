@@ -1,0 +1,277 @@
+{
+  "info": {
+    "name": "Hotel Offer Orchestrator",
+    "description": "Requests for the hotel aggregation API. Set baseUrl if the API is not on port 4317. Run the outage requests in order.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4317"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('reports both suppliers', function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.checks.supplierA.status).to.eql('up');",
+              "  pm.expect(body.checks.supplierB.status).to.eql('up');",
+              "  pm.expect(body.checks.redis.status).to.eql('up');",
+              "  pm.expect(body.checks.temporal.status).to.eql('up');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ready",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/ready"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('ready', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().status).to.eql('ready');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Supplier A Delhi",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/supplierA/hotels?city=delhi"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Holtin is listed at 6000', function () {",
+              "  const holtin = pm.response.json().find((hotel) => hotel.name === 'Holtin');",
+              "  pm.expect(holtin).to.eql({ hotelId: 'a1', name: 'Holtin', price: 6000, city: 'delhi', commissionPct: 10 });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Supplier B Delhi",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/supplierB/hotels?city=delhi"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Holtin is cheaper at Supplier B', function () {",
+              "  const holtin = pm.response.json().find((hotel) => hotel.name === 'Holtin');",
+              "  pm.expect(holtin.price).to.eql(5340);",
+              "  pm.expect(holtin.commissionPct).to.eql(20);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Delhi with overlaps",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/hotels?city=delhi"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('keeps the cheaper overlapping offers', function () {",
+              "  const body = pm.response.json();",
+              "  const names = body.map((offer) => offer.name);",
+              "  pm.expect(new Set(names).size).to.eql(names.length);",
+              "  pm.expect(body.find((offer) => offer.name === 'Holtin')).to.eql({ name: 'Holtin', price: 5340, supplier: 'Supplier B', commissionPct: 20 });",
+              "  pm.expect(body.find((offer) => offer.name === 'Radison')).to.eql({ name: 'Radison', price: 5900, supplier: 'Supplier A', commissionPct: 13 });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Delhi price range",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/hotels?city=delhi&minPrice=5000&maxPrice=8000"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('every price is inside the inclusive range', function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.every((offer) => offer.price >= 5000 && offer.price <= 8000)).to.eql(true);",
+              "  pm.expect(body.some((offer) => offer.name === 'Holtin')).to.eql(true);",
+              "  pm.expect(body.some((offer) => offer.name === 'Taj Palace')).to.eql(false);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "City with no results",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/hotels?city=paris"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('empty list', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json()).to.eql([]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Missing city",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/hotels"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('validation error', function () {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Mark Supplier A down",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"down\": true\n}" },
+        "url": "{{baseUrl}}/api/admin/suppliers/supplierA/outage"
+      }
+    },
+    {
+      "name": "Mumbai while Supplier A is down",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/hotels?city=mumbai"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('partial result names the failed supplier', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.headers.get('X-Failed-Suppliers')).to.eql('supplierA');",
+              "  pm.expect(pm.response.json().every((offer) => offer.supplier === 'Supplier B')).to.eql(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Health while Supplier A is down",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('supplier A is down', function () {",
+              "  pm.response.to.have.status(503);",
+              "  pm.expect(pm.response.json().checks.supplierA.status).to.eql('down');",
+              "  pm.expect(pm.response.json().checks.supplierB.status).to.eql('up');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Restore Supplier A",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"down\": false\n}" },
+        "url": "{{baseUrl}}/api/admin/suppliers/supplierA/outage"
+      }
+    },
+    {
+      "name": "OpenAPI",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/openapi.json"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('documents the hotel and supplier routes', function () {",
+              "  const paths = pm.response.json().paths;",
+              "  pm.expect(paths['/api/hotels']).to.be.ok;",
+              "  pm.expect(paths['/supplierA/hotels']).to.be.ok;",
+              "  pm.expect(paths['/supplierB/hotels']).to.be.ok;",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
