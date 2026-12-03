@@ -9,12 +9,12 @@ import { createSuppliersController } from '../controllers/suppliers.controller.j
 import {
   validateHotelsQuery,
   validateOutageBody,
-  validateSupplierParams,
   validateSupplierQuery,
 } from '../middlewares/validate.js';
 import type { HealthService } from '../services/health.service.js';
 import type { HotelOrchestrator } from '../services/hotel-orchestrator.js';
 import type { SupplierKey } from '../types/hotel.js';
+import { prometheusContentType, renderMetrics } from '../utils/metrics.js';
 import type { SupplierService } from '../services/supplier.service.js';
 
 export interface RouteDeps {
@@ -73,17 +73,17 @@ export function createRouter(deps: RouteDeps): Router {
     asyncHandler((req, res) => hotels.list(req, res)),
   );
 
+  router.get(
+    '/metrics',
+    asyncHandler(async (_req, res) => {
+      res.setHeader('content-type', prometheusContentType);
+      res.status(200).send(await renderMetrics());
+    }),
+  );
+
   router.get('/api/admin/suppliers', (req, res) => {
     admin.list(req, res);
   });
-  router.post(
-    '/api/admin/suppliers/:supplier/outage',
-    validateSupplierParams,
-    validateOutageBody,
-    (req, res) => {
-      admin.setOutage(req, res);
-    },
-  );
 
   return router;
 }

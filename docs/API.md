@@ -127,13 +127,22 @@ curl -s -X POST "http://localhost:4317/supplierA/outage" \
   -d '{"down": true}'
 ```
 
-`POST /supplierB/outage` is the same switch for Supplier B. `POST /api/admin/suppliers/supplierA/outage` is an alias. `GET /api/admin/suppliers` shows both flags. Set `down` back to `false` to recover. The next hotel request for an uncached city runs the workflow again.
+`POST /supplierB/outage` is the same switch for Supplier B. `GET /api/admin/suppliers` shows both flags. Set `down` back to `false` to recover. The next hotel request for an uncached city runs the workflow again. `GET /metrics` is Prometheus text.
+
+## GET /metrics
+
+Prometheus text. Useful series: `http_request_duration_seconds`, `hotel_cache_results_total`, `supplier_failures_total`.
+
+```bash
+curl -s "http://localhost:4317/metrics" | head
+```
 
 ## Other routes
 
 | Method | Path            | Purpose                      |
 | ------ | --------------- | ---------------------------- |
 | GET    | `/`             | Short index of the main URLs |
+| GET    | `/metrics`      | Prometheus metrics           |
 | GET    | `/docs`         | Swagger UI                   |
 | GET    | `/openapi.json` | OpenAPI 3 document           |
 

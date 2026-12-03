@@ -1,6 +1,7 @@
 import type { Logger } from 'pino';
 import type { HotelsQuery } from '../schemas/hotel.js';
-import type { OutageBody, SupplierParams, SupplierQuery } from '../schemas/supplier.js';
+import type { SupplierKey } from './hotel.js';
+import type { OutageBody, SupplierQuery } from '../schemas/supplier.js';
 
 declare global {
   namespace Express {
@@ -9,7 +10,7 @@ declare global {
       logger?: Logger;
       hotelsQuery?: HotelsQuery;
       supplierQuery?: SupplierQuery;
-      supplierParams?: SupplierParams;
+      supplierParams?: { supplier: SupplierKey };
       outageBody?: OutageBody;
     }
   }

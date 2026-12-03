@@ -28,10 +28,6 @@ export class SupplierService {
     this.down.delete(supplier);
   }
 
-  isDown(supplier: SupplierKey): boolean {
-    return this.down.has(supplier);
-  }
-
   snapshot(): Record<SupplierKey, { down: boolean }> {
     return {
       supplierA: { down: this.down.has('supplierA') },

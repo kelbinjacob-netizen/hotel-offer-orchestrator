@@ -10,6 +10,7 @@ import { HotelOrchestrator } from './services/hotel-orchestrator.js';
 import { OfferStore } from './services/offer-store.js';
 import { SupplierService } from './services/supplier.service.js';
 import { createLogger } from './utils/logger.js';
+import { collectProcessMetrics } from './utils/metrics.js';
 import { createSignalHandler, shutdown } from './utils/shutdown.js';
 
 export async function start(): Promise<void> {
@@ -32,6 +33,7 @@ export async function start(): Promise<void> {
     },
   });
 
+  collectProcessMetrics();
   const app = createApp({
     logger,
     orchestrator,

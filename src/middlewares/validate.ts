@@ -1,10 +1,6 @@
 import type { RequestHandler } from 'express';
 import { hotelsQuerySchema } from '../schemas/hotel.js';
-import {
-  outageBodySchema,
-  supplierParamsSchema,
-  supplierQuerySchema,
-} from '../schemas/supplier.js';
+import { outageBodySchema, supplierQuerySchema } from '../schemas/supplier.js';
 import { HttpError } from '../utils/http-error.js';
 import { formatZodError } from '../utils/validation.js';
 
@@ -25,16 +21,6 @@ export const validateSupplierQuery: RequestHandler = (req, res, next) => {
     return;
   }
   res.locals.supplierQuery = parsed.data;
-  next();
-};
-
-export const validateSupplierParams: RequestHandler = (req, res, next) => {
-  const parsed = supplierParamsSchema.safeParse(req.params);
-  if (!parsed.success) {
-    next(validationError(parsed.error));
-    return;
-  }
-  res.locals.supplierParams = parsed.data;
   next();
 };
 

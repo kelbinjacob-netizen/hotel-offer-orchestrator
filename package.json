@@ -1,6 +1,6 @@
 {
   "name": "hotel-offer-orchestrator",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Aggregate, dedupe, and filter hotel offers from two suppliers with Temporal and Redis.",
   "type": "module",
@@ -23,6 +23,7 @@
     "test:coverage": "vitest run --coverage",
     "package": "node scripts/package.mjs",
     "smoke": "node scripts/smoke.mjs",
+    "load": "node scripts/load.mjs",
     "prepare": "husky"
   },
   "lint-staged": {
@@ -37,6 +38,7 @@
   "author": "Kelbin Jacob",
   "license": "MIT",
   "dependencies": {
+    "@prometheus-io/client": "^0.16.1",
     "@temporalio/activity": "^1.27.0",
     "@temporalio/client": "^1.27.0",
     "@temporalio/common": "^1.27.0",
@@ -57,6 +59,7 @@
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@eslint/js": "^10.0.1",
+    "@temporalio/testing": "^1.27.0",
     "@types/compression": "^1.8.1",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
@@ -64,6 +67,7 @@
     "@types/supertest": "^7.2.1",
     "@types/swagger-ui-express": "^4.1.8",
     "@vitest/coverage-v8": "^5.1.2",
+    "autocannon": "^9.0.0",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-sonarjs": "^4.2.3",

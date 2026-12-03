@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 import type { HotelOrchestrator } from '../services/hotel-orchestrator.js';
+import { hotelCacheResults, supplierFailures } from '../utils/metrics.js';
 import { HttpError } from '../utils/http-error.js';
 
 export function createHotelsController(orchestrator: HotelOrchestrator) {
@@ -15,6 +16,10 @@ export function createHotelsController(orchestrator: HotelOrchestrator) {
         maxPrice: query.maxPrice,
         requestId: res.locals.requestId ?? 'unknown',
       });
+      hotelCacheResults.inc({ result: result.cache });
+      for (const supplier of result.failedSuppliers) {
+        supplierFailures.inc({ supplier });
+      }
       res.setHeader('X-Cache', result.cache);
       if (result.workflowId) {
         res.setHeader('X-Workflow-Id', result.workflowId);

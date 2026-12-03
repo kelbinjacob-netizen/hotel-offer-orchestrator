@@ -16,6 +16,7 @@ export interface TestAppOptions {
   rateLimit?: { windowMs: number; max: number } | null;
   temporalUp?: boolean;
   redisUp?: boolean;
+  corsOrigin?: string;
 }
 
 export interface TestApp {
@@ -88,7 +89,7 @@ export function buildTestApp(options: TestAppOptions = {}): TestApp {
     orchestrator,
     suppliers,
     health,
-    corsOrigin: '*',
+    corsOrigin: options.corsOrigin ?? '*',
     rateLimit: options.rateLimit ?? null,
   });
   return {

@@ -15,14 +15,9 @@ export const supplierQuerySchema = z.object({
   city: citySchema,
 });
 
-export const supplierParamsSchema = z.object({
-  supplier: z.enum(['supplierA', 'supplierB']),
-});
-
 export const outageBodySchema = z.object({
   down: z.boolean(),
 });
 
 export type SupplierQuery = z.infer<typeof supplierQuerySchema>;
-export type SupplierParams = z.infer<typeof supplierParamsSchema>;
 export type OutageBody = z.infer<typeof outageBodySchema>;

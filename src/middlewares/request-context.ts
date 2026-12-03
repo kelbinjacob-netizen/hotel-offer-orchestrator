@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { RequestHandler } from 'express';
 import type { Logger } from '../utils/logger.js';
+import { httpRequestDuration } from '../utils/metrics.js';
 
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9._-]{1,128}$/;
 
@@ -17,6 +18,10 @@ export function requestContext(logger: Logger): RequestHandler {
     const started = process.hrtime.bigint();
     res.on('finish', () => {
       const durationMs = Math.round(Number(process.hrtime.bigint() - started) / 1_000_000);
+      httpRequestDuration.observe(
+        { method: req.method, path: req.path, status: String(res.statusCode) },
+        durationMs / 1000,
+      );
       const bindings = {
         method: req.method,
         path: req.originalUrl,

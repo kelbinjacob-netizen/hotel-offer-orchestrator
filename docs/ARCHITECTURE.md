@@ -61,15 +61,15 @@ sequenceDiagram
 
 ## Components
 
-| Piece                                             | Responsibility                                                                          |
-| ------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `src/domain/dedupe.ts`                            | Pure comparison. No I/O, safe to bundle into the workflow.                              |
-| `src/domain/merge.ts`                             | Turns the two settled activity results into offers plus the suppliers that failed.      |
-| `src/temporal/workflows/hotel-offers.workflow.ts` | Starts both activities with `Promise.allSettled`, then saves.                           |
-| `src/temporal/activities`                         | HTTP calls to the supplier routes, and the Redis write. Retries and timeouts live here. |
-| `src/services/offer-store.ts`                     | Sorted set per city. Score is the price. Member is the offer JSON.                      |
-| `src/services/hotel-orchestrator.ts`              | Cache miss starts the workflow. Every response is then read back from Redis.            |
-| `src/services/catalog.ts`                         | Static supplier inventory, including the overlapping Delhi hotels from the brief.       |
+| Piece                                             | Responsibility                                                                               |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `src/domain/dedupe.ts`                            | Pure comparison. No I/O, safe to bundle into the workflow.                                   |
+| `src/domain/merge.ts`                             | Turns the two settled activity results into offers plus the suppliers that failed.           |
+| `src/temporal/workflows/hotel-offers.workflow.ts` | Starts both activities with `Promise.allSettled`, dedupes, writes the city memo, then saves. |
+| `src/temporal/activities`                         | HTTP calls to the supplier routes, and the Redis write. Retries and timeouts live here.      |
+| `src/services/offer-store.ts`                     | Sorted set per city. Score is the price. Member is the offer JSON.                           |
+| `src/services/hotel-orchestrator.ts`              | Cache miss starts the workflow. Every response is then read back from Redis.                 |
+| `src/services/catalog.ts`                         | Static supplier inventory, including the overlapping Delhi hotels from the brief.            |
 
 ## Redis keys
 

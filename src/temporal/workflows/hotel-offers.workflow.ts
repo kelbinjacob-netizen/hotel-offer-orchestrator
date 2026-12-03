@@ -2,6 +2,7 @@ import {
   ApplicationFailure,
   log,
   proxyActivities,
+  upsertMemo,
   workflowInfo,
   type ActivityOptions,
 } from '@temporalio/workflow';
@@ -39,6 +40,7 @@ const { saveDedupedOffers } = proxyActivities<HotelActivities>({
 });
 
 export async function hotelOffersWorkflow(input: HotelWorkflowInput): Promise<HotelWorkflowResult> {
+  upsertMemo({ city: input.city });
   log.info('Aggregating hotel offers', { city: input.city, requestId: input.requestId });
 
   const [supplierA, supplierB] = await Promise.allSettled([

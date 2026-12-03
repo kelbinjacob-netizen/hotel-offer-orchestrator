@@ -41,16 +41,22 @@ An empty array means the suppliers answered and had nothing for that city. It do
 
 ## Supplier endpoints inside this service
 
-The brief says to create the two mock endpoints in this service. The worker calls them over HTTP at `SUPPLIER_BASE_URL`, so the activity is a real remote call with a timeout, not a function call that cannot fail. The outage toggle is `POST /supplierA/outage` and `POST /supplierB/outage`, next to the supplier list routes. An admin alias remains for the same flag.
+The brief says to create the two mock endpoints in this service. The worker calls them over HTTP at `SUPPLIER_BASE_URL`, so the activity is a real remote call with a timeout, not a function call that cannot fail. The outage toggle is `POST /supplierA/outage` and `POST /supplierB/outage`, next to the supplier list routes. `GET /api/admin/suppliers` only reports the flags.
 
 ## Temporal dev server in Compose
 
 Compose runs `temporal server start-dev` from `temporalio/admin-tools`. That process is a Temporal server, its SQLite database (on the `temporal-data` volume), and the Web UI. It speaks the same gRPC API the SDK uses. A separate Postgres and Elasticsearch stack is what you run for a multi-host cluster. It is a lot of machinery for a local review, and this assignment's production path is "point `TEMPORAL_ADDRESS` at the cluster you already operate."
+
+The workflow id is `hotel-offers-<city>`. A second request for that city attaches to the execution that is already running. The workflow writes the city into the Temporal memo so the UI shows which city an execution is for. Search attributes would need a namespace registration step before the first upsert, so a missing registration would fail an otherwise healthy workflow. The memo does not.
+
+## Metrics
+
+`GET /metrics` is Prometheus text: `http_request_duration_seconds`, `hotel_cache_results_total` (`HIT` or `MISS`), and `supplier_failures_total`.
 
 ## What I would do next
 
 - Replace the static catalogs with supplier adapters behind the same activity boundary.
 - Move the outage flag to Redis if the API runs more than one replica, and use a Redis rate-limit store for the same reason.
 - Cache partial results for a few seconds with a distinct key if supplier retries become too expensive.
-- Add a workflow search attribute for `city` so the Temporal UI can filter executions without reading the id.
+- Register a `city` keyword search attribute on the Temporal namespace if operators want to filter the UI by city. The memo already records it without that registration.
 - Publish the OpenAPI document from the Zod schemas so the two cannot drift.

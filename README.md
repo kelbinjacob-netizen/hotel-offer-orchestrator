@@ -4,6 +4,21 @@ Aggregate hotel offers from two mock suppliers, keep the cheaper offer for each 
 
 Supplier calls run in parallel as [Temporal](https://temporal.io/) activities. The deduplicated list is stored in a Redis sorted set, and price filters are applied with `ZRANGEBYSCORE`.
 
+## How it maps to the brief
+
+| Brief                                               | Where                                                                                                                    |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `GET /api/hotels?city=delhi`                        | Returns a JSON array. Overlaps keep the cheaper price and that supplier.                                                 |
+| Parallel Supplier A and Supplier B                  | `hotelOffersWorkflow` starts both activities with `Promise.allSettled`.                                                  |
+| Keep a hotel only one supplier returned             | `src/domain/dedupe.ts`                                                                                                   |
+| Save the list in Redis and filter there             | Sorted set `hotels:<city>:offers`. `ZRANGEBYSCORE` applies `minPrice` and `maxPrice`. Results come back sorted by price. |
+| `GET /supplierA/hotels` and `GET /supplierB/hotels` | Static catalogs. Supplier A Holtin is `a1`, 6000, commission 10.                                                         |
+| Response fields                                     | `name`, `price`, `supplier` (`Supplier A` or `Supplier B`), `commissionPct`                                              |
+| Docker                                              | `docker compose up --build`                                                                                              |
+| Postman                                             | Delhi overlaps, `paris` (no hotels), `POST /supplierA/outage`                                                            |
+| `/health`                                           | Reports Supplier A, Supplier B, Redis, and Temporal                                                                      |
+| Logging and errors in the workflow                  | Temporal logs, activity retries, partial results, 503 when both suppliers fail                                           |
+
 ## Run
 
 ```bash
@@ -43,7 +58,7 @@ curl -s -X POST "http://localhost:4317/supplierA/outage" \
   -H 'content-type: application/json' -d '{"down":false}'
 ```
 
-`Delhi` and `delhi` are the same city. A missing city, or `minPrice` above `maxPrice`, is `400`. `POST /supplierA/outage` (and `/supplierB/outage`) is how the Postman collection takes one supplier down. The Mumbai request then returns Supplier B only, with `X-Failed-Suppliers: supplierA`. Set `down` back to `false` afterwards. `/api/admin/suppliers/supplierA/outage` is the same toggle.
+`Delhi` and `delhi` are the same city. A missing city, or `minPrice` above `maxPrice`, is `400`. `POST /supplierA/outage` (and `/supplierB/outage`) is how the Postman collection takes one supplier down. The Mumbai request then returns Supplier B only, with `X-Failed-Suppliers: supplierA`. Set `down` back to `false` afterwards. `GET /metrics` exposes Prometheus counters for latency, cache hits, and supplier failures.
 
 ## Deployment
 
@@ -116,7 +131,9 @@ npm test
 npm run test:coverage
 ```
 
-Vitest writes `coverage/lcov.info` for SonarQube (`sonar-project.properties`). Workflow code runs inside Temporal's sandbox, so that file is excluded from the V8 report. The Docker smoke test exercises the real workflow.
+Vitest writes `coverage/lcov.info` for SonarQube (`sonar-project.properties`). The workflow file runs inside Temporal's isolate, which V8 coverage cannot instrument. `tests/workflow/hotel-offers.workflow.test.ts` runs that file on a time-skipping Temporal test server. The dedupe and merge decisions are pure functions and are covered directly.
+
+`npm run load` sends 50 cached hotel requests with autocannon, under the 120/minute limit. Numbers from the last run are in [docs/LOAD.md](docs/LOAD.md).
 
 ## Project layout
 
@@ -148,8 +165,8 @@ The brief leaves a few choices open. These are the ones this project makes:
 4. **Price filters.** `minPrice` and `maxPrice` are optional and independent. A missing bound is open. Both bounds are inclusive, which is how `ZRANGEBYSCORE` works. Filtering always happens in Redis, including a request with no bounds.
 5. **Unknown cities.** `200` and `[]`. If both suppliers fail, the API returns `503` with `SUPPLIERS_UNAVAILABLE` instead of pretending the city is empty.
 6. **Cache.** Complete results are cached for `CACHE_TTL_SECONDS` (default 300). The workflow runs only on a miss. A partial result is written long enough for that request to read it, then left uncached so the next request tries the failed supplier again.
-7. **One workflow per city.** The workflow id is `hotel-offers-<city>`. A second request that arrives while it is running waits for the same execution.
-8. **Supplier outages.** `POST /supplierA/outage` or `POST /supplierB/outage` with `{ "down": true }` makes that mock supplier return 503. `POST /api/admin/suppliers/{supplier}/outage` does the same thing. The flag is in memory in the API process, which is the only replica in this compose file.
+7. **One workflow per city.** The workflow id is `hotel-offers-<city>`, so two callers for the same city share one execution. The workflow also stores `city` in the Temporal memo. Keyword search attributes were not used: they have to be registered on the namespace first, and a missing registration fails the workflow.
+8. **Supplier outages.** `POST /supplierA/outage` or `POST /supplierB/outage` with `{ "down": true }` makes that mock supplier return 503. The flag is in memory in the API process, which is the only replica in this compose file. `GET /api/admin/suppliers` only reads the flags.
 9. **Prices.** Integers in the same currency units as the brief, not minor units.
 10. **Order.** Redis returns offers by ascending price.
 11. **Catalog.** Offers are static, which the brief allows, so the sample hotels and prices stay reproducible. Supplier A includes Holtin at 6000 with commission 10. Supplier B offers the same hotel at 5340 with commission 20.

@@ -1,5 +1,6 @@
 import type { ErrorRequestHandler } from 'express';
 import { HttpError, OrchestrationError } from '../utils/http-error.js';
+import { supplierFailures } from '../utils/metrics.js';
 
 interface ErrorBody {
   error: {
@@ -18,11 +19,19 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
 
   const requestId = res.locals.requestId;
   const logger = res.locals.logger;
+  recordSupplierOutage(error);
   const body = toErrorBody(error, requestId);
 
   logger?.error({ err: error, code: body.error.code, status: statusOf(error) }, 'Request failed');
   res.status(statusOf(error)).json(body);
 };
+
+function recordSupplierOutage(error: unknown): void {
+  if (error instanceof OrchestrationError && error.code === 'SUPPLIERS_UNAVAILABLE') {
+    supplierFailures.inc({ supplier: 'supplierA' });
+    supplierFailures.inc({ supplier: 'supplierB' });
+  }
+}
 
 function statusOf(error: unknown): number {
   if (error instanceof HttpError) {

@@ -20,12 +20,14 @@ export default defineConfig({
         'src/clients/redis.ts',
         'src/docs/openapi.ts',
         'src/temporal/workflows/**',
+        // The workflow source runs inside Temporal's isolate. Vitest's V8
+        // coverage cannot see it. tests/workflow executes that file.
       ],
       thresholds: {
         lines: 90,
         statements: 90,
         functions: 85,
-        branches: 80,
+        branches: 93,
       },
     },
   },

@@ -11,6 +11,7 @@ export function createRateLimiter(options: { windowMs: number; max: number }): R
       req.path === '/health' ||
       req.path === '/ready' ||
       req.path === '/openapi.json' ||
+      req.path === '/metrics' ||
       req.path.startsWith('/docs'),
     handler: (_req, res) => {
       res.status(429).json({

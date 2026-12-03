@@ -296,6 +296,29 @@
       }
     },
     {
+      "name": "Metrics",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/metrics"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('prometheus series are present', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.text()).to.include('hotel_cache_results_total');",
+              "  pm.expect(pm.response.text()).to.include('supplier_failures_total');",
+              "  pm.expect(pm.response.text()).to.include('http_request_duration_seconds');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "OpenAPI",
       "request": {
         "method": "GET",

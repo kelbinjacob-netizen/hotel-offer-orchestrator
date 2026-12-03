@@ -26,6 +26,8 @@ describe('HTTP API', () => {
     expect(new Set(first.body.map((offer: { name: string }) => offer.name)).size).toBe(
       first.body.length,
     );
+    const prices = first.body.map((offer: { price: number }) => offer.price);
+    expect(prices).toEqual([...prices].sort((left, right) => left - right));
 
     const filtered = await http
       .get('/api/hotels?city=delhi&minPrice=5000&maxPrice=8000')
@@ -68,7 +70,7 @@ describe('HTTP API', () => {
 
   it('returns partial results when one supplier is down and does not cache them', async () => {
     const { http, suppliers, workflowCalls } = buildTestApp();
-    await http.post('/api/admin/suppliers/supplierA/outage').send({ down: true }).expect(200);
+    await http.post('/supplierA/outage').send({ down: true }).expect(200);
     const partial = await http.get('/api/hotels?city=delhi').expect(200);
     expect(partial.headers['x-failed-suppliers']).toBe('supplierA');
     expect(partial.headers['x-cache']).toBe('MISS');
@@ -94,8 +96,8 @@ describe('HTTP API', () => {
 
   it('returns 503 when both suppliers are down', async () => {
     const { http } = buildTestApp();
-    await http.post('/api/admin/suppliers/supplierA/outage').send({ down: true });
-    await http.post('/api/admin/suppliers/supplierB/outage').send({ down: true });
+    await http.post('/supplierA/outage').send({ down: true });
+    await http.post('/supplierB/outage').send({ down: true });
     const response = await http.get('/api/hotels?city=delhi').expect(503);
     expect(response.body.error.code).toBe('SUPPLIERS_UNAVAILABLE');
   });
@@ -118,9 +120,8 @@ describe('HTTP API', () => {
       city: 'delhi',
     });
     await http.get('/supplierB/hotels').expect(400);
-    await http.post('/api/admin/suppliers/supplierA/outage').send({ down: 'yes' }).expect(400);
-    await http.post('/api/admin/suppliers/nope/outage').send({ down: true }).expect(400);
-    await http.post('/api/admin/suppliers/supplierA/outage').send({ down: true }).expect(200);
+    await http.post('/supplierA/outage').send({ down: 'yes' }).expect(400);
+    await http.post('/supplierA/outage').send({ down: true }).expect(200);
     const down = await http.get('/supplierA/hotels?city=delhi').expect(503);
     expect(down.body.error.code).toBe('SUPPLIER_UNAVAILABLE');
     const flags = await http.get('/api/admin/suppliers').expect(200);
@@ -141,13 +142,16 @@ describe('HTTP API', () => {
     expect(spec.body.paths['/supplierA/outage']).toBeTruthy();
     const missing = await http.get('/missing').expect(404);
     expect(missing.body.error.code).toBe('NOT_FOUND');
+    const metrics = await http.get('/metrics').expect(200);
+    expect(metrics.text).toContain('hotel_cache_results_total');
+    expect(metrics.text).toContain('http_request_duration_seconds');
     const root = await http.get('/').expect(200);
     expect(root.body.hotels).toContain('/api/hotels');
   });
 
   it('returns 503 from health when a supplier is down without failing readiness', async () => {
     const { http } = buildTestApp();
-    await http.post('/api/admin/suppliers/supplierB/outage').send({ down: true });
+    await http.post('/supplierB/outage').send({ down: true });
     const down = await http.get('/health');
     const ready = await http.get('/ready');
     expect(down.status).toBe(503);
@@ -165,7 +169,7 @@ describe('HTTP API', () => {
   it('rejects invalid JSON and rate limits repeated calls', async () => {
     const { http } = buildTestApp();
     const invalid = await http
-      .post('/api/admin/suppliers/supplierA/outage')
+      .post('/supplierA/outage')
       .set('Content-Type', 'application/json')
       .send('{');
     expect(invalid.status).toBe(400);

@@ -2,7 +2,7 @@ export const openApiDocument = {
   openapi: '3.0.3',
   info: {
     title: 'Hotel Offer Orchestrator',
-    version: '1.0.0',
+    version: '1.1.0',
     description:
       'Aggregates hotel offers from Supplier A and Supplier B, deduplicates them with Temporal, stores them in Redis, and filters by price with ZRANGEBYSCORE.',
   },
@@ -67,41 +67,20 @@ export const openApiDocument = {
     },
     '/supplierA/outage': outagePath('Supplier A'),
     '/supplierB/outage': outagePath('Supplier B'),
+    '/metrics': {
+      get: {
+        tags: ['Health'],
+        summary: 'Prometheus metrics',
+        responses: {
+          '200': { description: 'Prometheus text exposition' },
+        },
+      },
+    },
     '/api/admin/suppliers': {
       get: {
         tags: ['Admin'],
         summary: 'Current simulated supplier outages',
         responses: { '200': { description: 'Outage flags' } },
-      },
-    },
-    '/api/admin/suppliers/{supplier}/outage': {
-      post: {
-        tags: ['Admin'],
-        summary: 'Simulate a supplier outage',
-        parameters: [
-          {
-            name: 'supplier',
-            in: 'path',
-            required: true,
-            schema: { type: 'string', enum: ['supplierA', 'supplierB'] },
-          },
-        ],
-        requestBody: {
-          required: true,
-          content: {
-            'application/json': {
-              schema: {
-                type: 'object',
-                required: ['down'],
-                properties: { down: { type: 'boolean' } },
-              },
-            },
-          },
-        },
-        responses: {
-          '200': { description: 'Outage updated' },
-          '400': { $ref: '#/components/responses/Error' },
-        },
       },
     },
   },

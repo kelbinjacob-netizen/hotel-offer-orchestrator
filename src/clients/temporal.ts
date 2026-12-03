@@ -49,6 +49,7 @@ export function createTemporalGateway(
         workflowId,
         workflowIdReusePolicy: 'ALLOW_DUPLICATE',
         workflowExecutionTimeout: '40 seconds',
+        memo: { city: input.city },
         args: [input],
       });
       return handle.result();

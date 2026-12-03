@@ -134,5 +134,16 @@ assert(
   docs.status === 200 && docs.body.paths['/api/hotels'],
   'OpenAPI should describe /api/hotels',
 );
+assert(
+  docs.body.paths['/api/admin/suppliers/{supplier}/outage'] === undefined,
+  'the admin outage route should be gone',
+);
+
+const metrics = await call('/metrics');
+assert(metrics.status === 200, 'metrics should be served');
+assert(
+  String(metrics.body).includes('hotel_cache_results_total'),
+  'cache metric should be present',
+);
 
 process.stdout.write('Smoke checks passed\n');

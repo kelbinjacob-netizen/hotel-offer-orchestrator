@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 - 2026-12-03
+
+- Supplier outages are only `POST /supplierA/outage` and `POST /supplierB/outage`.
+- Temporal workflow tests for a full result, a partial result, and both suppliers failing.
+- Prometheus metrics at `GET /metrics`.
+- Workflow memo records the city. Concurrent requests for one city share `hotel-offers-<city>`.
+- `npm run load` sends 50 cached hotel requests and reports latency.
+
 ## 1.0.0 - 2026-12-03
 
 - Hotel search that calls Supplier A and Supplier B in parallel through a Temporal workflow.

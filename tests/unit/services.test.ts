@@ -161,6 +161,7 @@ describe('temporal runner', () => {
       taskQueue: 'hotel-offers',
       workflowId: 'hotel-offers-delhi',
       workflowIdReusePolicy: 'ALLOW_DUPLICATE',
+      memo: { city: 'delhi' },
       args: [{ city: 'delhi', requestId: 'r' }],
     });
   });
