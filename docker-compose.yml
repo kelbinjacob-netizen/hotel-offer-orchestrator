@@ -1,0 +1,123 @@
+name: hotel-offer-orchestrator
+
+x-app-image: &app-image
+  build: .
+  image: hotel-offer-orchestrator:local
+
+x-app-env: &app-env
+  NODE_ENV: production
+  HOST: 0.0.0.0
+  PORT: '4317'
+  LOG_LEVEL: info
+  REDIS_URL: redis://redis:6379
+  TEMPORAL_ADDRESS: temporal:7233
+  TEMPORAL_NAMESPACE: default
+  TEMPORAL_TASK_QUEUE: hotel-offers
+  SUPPLIER_BASE_URL: http://api:4317
+  CACHE_TTL_SECONDS: '300'
+  SUPPLIER_TIMEOUT_MS: '4000'
+  RATE_LIMIT_WINDOW_MS: '60000'
+  RATE_LIMIT_MAX: '120'
+  CORS_ORIGIN: '*'
+  WORKER_HEALTH_PORT: '4318'
+
+services:
+  redis:
+    image: redis:7.4-alpine
+    container_name: ho-redis
+    command: ['redis-server', '--appendonly', 'yes']
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  temporal:
+    image: temporalio/admin-tools:1.32.2
+    container_name: ho-temporal
+    command:
+      - temporal
+      - server
+      - start-dev
+      - --ip
+      - 0.0.0.0
+      - --port
+      - '7233'
+      - --ui-port
+      - '8233'
+      - --db-filename
+      - /home/temporal/temporal.db
+    ports:
+      - '7233:7233'
+      - '8233:8233'
+    volumes:
+      - temporal-data:/home/temporal
+    healthcheck:
+      test: ['CMD', 'temporal', '--address', '127.0.0.1:7233', 'operator', 'cluster', 'health']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 5s
+    restart: unless-stopped
+
+  worker:
+    <<: *app-image
+    container_name: ho-worker
+    command: ['node', 'dist/temporal/worker.js']
+    environment:
+      <<: *app-env
+    depends_on:
+      redis:
+        condition: service_healthy
+      temporal:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4318/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
+    restart: unless-stopped
+
+  api:
+    <<: *app-image
+    container_name: ho-api
+    environment:
+      <<: *app-env
+    ports:
+      - '4317:4317'
+    depends_on:
+      redis:
+        condition: service_healthy
+      temporal:
+        condition: service_healthy
+      worker:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4317/ready').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  redis-data:
+  temporal-data:
